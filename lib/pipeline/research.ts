@@ -64,6 +64,7 @@ export async function research(
   location: string,
   mode: Mode,
   areaText: string[] = [],
+  onProgress?: (text: string) => void,
 ): Promise<ResearchResult> {
   const full = mode === "full";
   let client: ReturnType<typeof tavily>;
@@ -97,6 +98,7 @@ export async function research(
         timeout: 20,
         ...(job.official ? { includeDomains: domains } : {}),
       };
+      onProgress?.(`Searching: ${shortQuery(job.query)}`);
       try {
         const res = await cached(
           mode,
@@ -157,6 +159,7 @@ export async function research(
       .sort((a, b) => rank(b) - rank(a) || b.score - a.score)
       .slice(0, 5);
     const t1 = Date.now();
+    for (const p of pick) onProgress?.(`Reading ${hostOf(p.url)}`);
     try {
       const res = await client.extract(
         pick.map((s) => s.url),
@@ -227,4 +230,18 @@ function officialQueriesFor(profile: NeedsProfile, queries: string[], full: bool
     return acts.slice(0, full ? 2 : 1).map((a) => `${a} ${town} NC parks and recreation registration`);
   }
   return full ? [queries[0]] : [];
+}
+
+// Progress lines show a short query and a hostname only, never a full URL.
+function shortQuery(q: string): string {
+  const t = q.replace(/\s+/g, " ").trim();
+  return t.length > 56 ? t.slice(0, 55).trimEnd() + "…" : t;
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "page";
+  }
 }

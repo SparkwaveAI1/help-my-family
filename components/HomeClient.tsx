@@ -21,7 +21,7 @@ type State =
 
 const MAX_DESCRIPTION = 1500;
 const CLIENT_TIMEOUT_MS = 60_000;
-const STAGES = ["Understanding your needs", "Searching local sources", "Checking what fits"];
+const MAX_STEP_LINES = 6;
 
 const STEPS = [
   "Tell us about your family.",
@@ -35,24 +35,12 @@ export default function HomeClient() {
   const [nearby, setNearby] = useState(false);
   const [description, setDescription] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
-  const [stage, setStage] = useState(0);
+  const [steps, setSteps] = useState<string[]>([]); // real progress lines, oldest first
 
   const formRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const loading = state.kind === "loading";
-
-  // Timed stage messages while a search runs.
-  useEffect(() => {
-    if (!loading) return;
-    setStage(0);
-    const t1 = setTimeout(() => setStage(1), 5000);
-    const t2 = setTimeout(() => setStage(2), 14000);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [loading]);
 
   // Bring results or errors into view.
   useEffect(() => {
@@ -91,34 +79,71 @@ export default function HomeClient() {
     }
 
     setState({ kind: "loading" });
+    setSteps(["Planning searches…"]);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
+    const fail = (message: string, retryable: boolean) => setState({ kind: "error", message, retryable });
     try {
       const res = await fetch("/api/search", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
         body: JSON.stringify({ location, description, nearby }),
         signal: controller.signal,
       });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) {
-        setState({
-          kind: "error",
-          message: body?.error?.message ?? "Something went wrong. Please try again.",
-          retryable: res.status >= 500 || res.status === 404,
-        });
+
+      // Input errors (400) and anything that isn't a stream come back as plain JSON.
+      if (!res.ok || !res.body || !res.headers.get("content-type")?.includes("ndjson")) {
+        const body = await res.json().catch(() => null);
+        if (res.ok && body?.result) {
+          setState({ kind: "done", data: body as ApiOk });
+        } else {
+          fail(
+            body?.error?.message ?? "Something went wrong. Please try again.",
+            res.status >= 500 || res.status === 404,
+          );
+        }
         return;
       }
-      setState({ kind: "done", data: body as ApiOk });
+
+      // NDJSON stream: step lines, then one result or error line.
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = false;
+      const handle = (line: string) => {
+        if (!line.trim()) return;
+        let ev: { type: string; text?: string; data?: ApiOk; message?: string; code?: string; status?: number };
+        try {
+          ev = JSON.parse(line);
+        } catch {
+          return;
+        }
+        if (ev.type === "step" && ev.text) {
+          setSteps((prev) => [...prev, ev.text!]);
+        } else if (ev.type === "result" && ev.data) {
+          finished = true;
+          setState({ kind: "done", data: ev.data });
+        } else if (ev.type === "error") {
+          finished = true;
+          fail(ev.message ?? "Something went wrong. Please try again.", ev.code !== "NEED_MORE_INFO");
+        }
+      };
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        lines.forEach(handle);
+      }
+      handle(buffer);
+      if (!finished) fail("We lost the connection before the results came back. Please try again.", true);
     } catch (e) {
       const timedOut = (e as Error).name === "AbortError";
-      setState({
-        kind: "error",
-        message: timedOut
-          ? "That took too long. Please try again."
-          : "We couldn't connect. Check your internet and try again.",
-        retryable: true,
-      });
+      fail(
+        timedOut ? "That took too long. Please try again." : "We couldn't connect. Check your internet and try again.",
+        true,
+      );
     } finally {
       clearTimeout(timer);
     }
@@ -211,16 +236,17 @@ export default function HomeClient() {
       <div ref={resultsRef} className="mx-auto max-w-3xl scroll-mt-24" aria-live="polite">
         {state.kind === "loading" && (
           <div className="mt-6 rounded-2xl bg-accent-cream p-6 ring-1 ring-line">
-            <ul className="space-y-2">
-              {STAGES.map((s, i) => (
+            <ul className="space-y-2" aria-label="Search progress">
+              {[...steps].reverse().slice(0, MAX_STEP_LINES).map((line, i) => (
                 <li
-                  key={s}
+                  key={steps.length - i}
                   className={`flex items-center gap-3 text-sm ${
-                    i === stage ? "animate-pulse font-semibold text-ink" : i < stage ? "text-ink-soft" : "text-ink-muted"
+                    i === 0 ? "animate-pulse font-semibold text-ink" : "text-ink-muted"
                   }`}
+                  style={i > 0 ? { opacity: Math.max(0.35, 0.8 - i * 0.12) } : undefined}
                 >
-                  <span aria-hidden>{i < stage ? "✓" : i === stage ? "●" : "○"}</span>
-                  {s}
+                  <span aria-hidden>{i === 0 ? "●" : "✓"}</span>
+                  <span className="min-w-0 break-words">{line}</span>
                 </li>
               ))}
             </ul>

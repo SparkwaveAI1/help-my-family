@@ -42,19 +42,57 @@ export async function POST(req: Request) {
     return fail(400, "BAD_INPUT", parsed.error.issues[0]?.message ?? "Please check what you entered.");
   }
 
+  const mode = process.env.HMF_TEST_MODE === "1" ? "test" : "full";
+  const payload = (out: Awaited<ReturnType<typeof runSearch>>) => ({
+    result: out.result,
+    sources: out.sources,
+    queries: out.queries,
+    towns: out.towns,
+    searchedAround: out.searchedAround,
+    creditsEstimate: out.creditsEstimate,
+  });
+
+  // Streaming (NDJSON): one JSON object per line. Used when the page asks for it.
+  //   {"type":"step","text":"..."} ... then {"type":"result","data":{...}} or {"type":"error",...}
+  if (req.headers.get("accept")?.includes("application/x-ndjson")) {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        const send = (obj: unknown) => controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
+        try {
+          const out = await runSearch({
+            ...parsed.data,
+            mode,
+            onProgress: (text) => send({ type: "step", text }),
+          });
+          send({ type: "result", data: payload(out) });
+        } catch (e) {
+          if (e instanceof PipelineError) {
+            send({ type: "error", status: STATUS[e.code], code: e.code, message: e.message });
+          } else {
+            send({
+              type: "error",
+              status: 500,
+              code: "UNKNOWN",
+              message: "Something went wrong on our side. Please try again.",
+            });
+          }
+        } finally {
+          controller.close();
+        }
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  }
+
   try {
-    const out = await runSearch({
-      ...parsed.data,
-      mode: process.env.HMF_TEST_MODE === "1" ? "test" : "full",
-    });
-    return Response.json({
-      result: out.result,
-      sources: out.sources,
-      queries: out.queries,
-      towns: out.towns,
-      searchedAround: out.searchedAround,
-      creditsEstimate: out.creditsEstimate,
-    });
+    return Response.json(payload(await runSearch({ ...parsed.data, mode })));
   } catch (e) {
     if (e instanceof PipelineError) return fail(STATUS[e.code], e.code, e.message);
     return fail(500, "UNKNOWN", "Something went wrong on our side. Please try again.");

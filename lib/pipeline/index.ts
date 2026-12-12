@@ -12,6 +12,7 @@ export type RunSearchInput = {
   description: string;
   mode: Mode;
   nearby?: boolean; // false = "My town", true = "My town and nearby"
+  onProgress?: (text: string) => void; // real steps, for streaming to the page
 };
 
 export type RunSearchOutput = {
@@ -29,6 +30,7 @@ export async function runSearch(input: RunSearchInput): Promise<RunSearchOutput>
   const t0 = Date.now();
   const client = new Anthropic();
   const nearby = input.nearby ?? false;
+  input.onProgress?.("Planning searches…");
 
   // 1. Location from the table, no geocoding.
   const resolved = resolveLocation(input.location);
@@ -51,11 +53,12 @@ export async function runSearch(input: RunSearchInput): Promise<RunSearchOutput>
 
   // 3. Research (official domains for those towns and counties).
   const t1 = Date.now();
-  const r = await research(profile, input.location, input.mode, [...towns, ...counties]);
+  const r = await research(profile, input.location, input.mode, [...towns, ...counties], input.onProgress);
   const tResearch = Date.now() - t1;
 
   // 4. Evaluate, 5. validate.
   const t2 = Date.now();
+  input.onProgress?.("Checking sources…");
   // Whole request must finish inside the route's 60 s limit; leave a few seconds for the response.
   const budget = Math.max(10_000, 56_000 - (Date.now() - t0));
   const raw = await recommend(client, profile, towns, r.sources, budget);
