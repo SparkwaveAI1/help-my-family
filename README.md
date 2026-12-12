@@ -19,7 +19,7 @@ Nothing a parent types is stored or logged: no database, no local storage. Reque
 
 ## Run it locally
 
-Requires Node 24 or newer.
+Developed and deployed on Node 26 (the scripts use `process.loadEnvFile`, so use a recent Node).
 
 ```bash
 npm install
