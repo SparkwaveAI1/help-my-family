@@ -1,7 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "node:fs";
-import { understand } from "../lib/pipeline/understand";
-import { research } from "../lib/pipeline/research";
+import { runSearch } from "../lib/pipeline";
+import type { Fact } from "../lib/schema";
 
 process.loadEnvFile(".env.local");
 
@@ -19,43 +18,50 @@ function loadScenarios(): Scenario[] {
   return out;
 }
 
+// Usage: npx tsx scripts/run-scenarios.ts [A B C D] [--full] [--nearby]
 const args = process.argv.slice(2);
-const full = args.includes("--full");
-const mode = full ? "full" : "test";
+const mode = args.includes("--full") ? "full" : "test";
+const nearby = args.includes("--nearby");
 const ids = args.filter((a) => /^[A-D]$/i.test(a)).map((a) => a.toUpperCase());
-
 const scenarios = loadScenarios().filter((s) => ids.length === 0 || ids.includes(s.id));
+
+const badge = (f: Fact) => (f.status === "verified" ? "V" : "?");
+const show = (label: string, f: Fact) =>
+  `    ${label.padEnd(10)} [${badge(f)}] ${f.value ?? "not listed"}${f.source_id ? ` (${f.source_id})` : ""}`;
+
 async function main() {
-const client = new Anthropic();
-
-for (const s of scenarios) {
-  console.log(`\n=== Scenario ${s.id}: ${s.title} (${mode} mode) ===`);
-  const t0 = Date.now();
-  try {
-    const { profile } = await understand(client, s.location, s.input);
-    const tUnderstand = Date.now() - t0;
-    console.log(`Profile: town=${profile.town} county=${profile.county} ages=${profile.children_ages.join(", ")}`);
-    console.log(`Understand: ${tUnderstand} ms`);
-
-    const r = await research(profile, s.location, mode);
-    console.log("\nQueries:");
-    for (const q of r.perQuery) {
-      console.log(`  ${q.official ? "[official] " : ""}${q.query} -> ${q.count ?? "FAILED"} results`);
+  for (const s of scenarios) {
+    console.log(`\n=== Scenario ${s.id}: ${s.title} (${mode} mode${nearby ? ", nearby" : ""}) ===`);
+    try {
+      const out = await runSearch({ location: s.location, description: s.input, mode, nearby });
+      const url = new Map(out.sources.map((x) => [x.id, x.url]));
+      console.log(`Towns: ${out.towns.join(", ")}${out.searchedAround ? `  (searched around ${out.searchedAround})` : ""}`);
+      console.log(`Queries:\n  ${out.queries.join("\n  ")}`);
+      console.log(`Summary: ${out.result.needs_summary}`);
+      console.log(`\nRecommendations (${out.result.recommendations.length}), V = verified, ? = confirm first:`);
+      for (const r of out.result.recommendations) {
+        console.log(`\n  * ${r.name}  [${r.category}]  town: ${r.town ?? "n/a"}  score ${r.match_score}`);
+        console.log(`    why: ${r.why_it_matches}`);
+        console.log(show("cost", r.cost));
+        console.log(show("ages", r.ages));
+        console.log(show("dates", r.dates_deadlines));
+        console.log(show("eligib.", r.eligibility));
+        console.log(show("location", r.location));
+        console.log(`    next: ${r.next_action}`);
+        for (const id of r.source_ids) console.log(`    source ${id}: ${url.get(id)}`);
+      }
+      console.log(`\nGaps: ${out.result.gaps.length ? out.result.gaps.join(" | ") : "none"}`);
+      console.log(`Dropped by validate: ${JSON.stringify(out.report)}`);
+      const t = out.timings;
+      console.log(
+        `Time: ${(t.total / 1000).toFixed(1)} s total (understand ${(t.understand / 1000).toFixed(1)}, research ${(t.research / 1000).toFixed(1)}, recommend ${(t.recommend / 1000).toFixed(1)})`,
+      );
+      console.log(`Estimated Tavily credits: ${out.creditsEstimate}`);
+    } catch (e) {
+      const err = e as { code?: string; message?: string };
+      console.log(`FAILED: ${err.code ?? ""} ${err.message ?? e}`);
     }
-    console.log(`\nDistinct sources: ${r.sources.length}  (extracted pages: ${r.extractedCount})`);
-    console.log("Top 10 sources:");
-    for (const src of r.sources.slice(0, 10)) {
-      console.log(`  ${src.id}${src.official ? " *" : ""} ${src.title}\n      ${src.url}`);
-    }
-    console.log(
-      `\nTiming: understand ${tUnderstand} ms, search ${r.timings.search} ms, extract ${r.timings.extract} ms`,
-    );
-    console.log(`Estimated Tavily credits: ${r.credits}`);
-  } catch (e) {
-    const err = e as { code?: string; message?: string };
-    console.log(`FAILED: ${err.code ?? ""} ${err.message ?? e}`);
   }
-}
 }
 
 main();

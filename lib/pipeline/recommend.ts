@@ -3,7 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { SearchResult, type NeedsProfile, type Source } from "@/lib/schema";
 import { PipelineError } from "./errors";
 
-const SYSTEM = `You turn numbered web sources into recommendations for a busy parent looking for local family resources in North Carolina.
+export const SYSTEM = `You turn numbered web sources into recommendations for a busy parent looking for local family resources in North Carolina.
 
 Rules:
 - Use only the numbered sources. If a field isn't in them, set value to null. Never invent a fact, name, price, date or phone number.
@@ -15,13 +15,21 @@ Rules:
 - Location: set "town" to the town where the program takes place (for example "Cary"). Set it to null only for county-wide, statewide or online programs. Drop any program located outside the allowed towns, and anything outside North Carolina (for example Durham, Ontario, or a Cary outside NC). County-wide, statewide and online help is fine.
 - Write for a busy parent: plain words, short sentences, one clear next step each (next_action).
 - No diagnosis, eligibility promises or legal advice; quote the program's own criteria.
-- Merge duplicates. Return at most 8 recommendations, best first. If a need has no good source, list it in gaps instead of guessing.
+- Keep the output short, because length is what makes this step slow: description is one sentence, why_it_matches is at most two short sentences, next_action is one short sentence, fact values are short phrases. Skip contact fields the sources do not give (value null).
+- Merge duplicates. Return at most 6 recommendations, best first. If a need has no good source, list it in gaps instead of guessing.
 - needs_summary: no names, no health details repeated back.
 - disclaimer: "Details change; confirm with each program."`;
 
+// Extracted pages keep more text than search snippets; both are trimmed to keep input small.
+const PAGE_CHARS = 3500;
+const SNIPPET_CHARS = 900;
+
 function sourcesBlock(sources: Source[]): string {
   return sources
-    .map((s) => `[${s.id}] ${s.title}\nURL: ${s.url}${s.official ? "\n(official site)" : ""}\n${s.content}`)
+    .map((s) => {
+      const body = s.content.slice(0, s.extracted ? PAGE_CHARS : SNIPPET_CHARS);
+      return `[${s.id}] ${s.title}\nURL: ${s.url}${s.official ? "\n(official site)" : ""}\n${body}`;
+    })
     .join("\n\n---\n\n");
 }
 
@@ -32,8 +40,13 @@ async function attempt(
   sources: Source[],
   timeoutMs: number,
 ): Promise<SearchResult> {
+  const user = buildUserPrompt(profile, allowedTowns, sources);
+  return runOnce(client, user, timeoutMs);
+}
+
+export function buildUserPrompt(profile: NeedsProfile, allowedTowns: string[], sources: Source[]): string {
   const today = new Date().toISOString().slice(0, 10);
-  const user = `Today: ${today}
+  return `Today: ${today}
 Allowed towns: ${allowedTowns.length ? allowedTowns.join(", ") : "not restricted"}
 
 Family needs (no names):
@@ -54,7 +67,9 @@ ${JSON.stringify(
 
 Sources:
 ${sourcesBlock(sources)}`;
+}
 
+async function runOnce(client: Anthropic, user: string, timeoutMs: number): Promise<SearchResult> {
   let msg;
   try {
     msg = await client.messages.parse(
@@ -77,17 +92,24 @@ ${sourcesBlock(sources)}`;
   return msg.parsed_output;
 }
 
-// One retry with fewer sources, then a clear error.
+// First try with up to 15 sources; if it fails, one retry with fewer sources in the time
+// that is left. `budgetMs` is how long this step may take in total (the route's 60 s limit
+// minus what earlier steps used).
 export async function recommend(
   client: Anthropic,
   profile: NeedsProfile,
   allowedTowns: string[],
   sources: Source[],
+  budgetMs = 40_000,
 ): Promise<SearchResult> {
+  const start = Date.now();
+  const first = Math.max(5_000, Math.min(40_000, budgetMs));
   try {
-    return await attempt(client, profile, allowedTowns, sources, 35_000);
+    return await attempt(client, profile, allowedTowns, sources.slice(0, 15), first);
   } catch (e) {
     if (e instanceof PipelineError && e.code === "AI_REFUSED") throw e;
-    return await attempt(client, profile, allowedTowns, sources.slice(0, 10), 20_000);
+    const left = budgetMs - (Date.now() - start);
+    if (left < 10_000) throw e;
+    return await attempt(client, profile, allowedTowns, sources.slice(0, 8), left);
   }
 }

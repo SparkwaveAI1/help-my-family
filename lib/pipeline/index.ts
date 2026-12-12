@@ -56,7 +56,9 @@ export async function runSearch(input: RunSearchInput): Promise<RunSearchOutput>
 
   // 4. Evaluate, 5. validate.
   const t2 = Date.now();
-  const raw = await recommend(client, profile, towns, r.sources);
+  // Whole request must finish inside the route's 60 s limit; leave a few seconds for the response.
+  const budget = Math.max(10_000, 56_000 - (Date.now() - t0));
+  const raw = await recommend(client, profile, towns, r.sources, budget);
   const { result, report } = validate(raw, r.sources, towns);
   const tRecommend = Date.now() - t2;
 
