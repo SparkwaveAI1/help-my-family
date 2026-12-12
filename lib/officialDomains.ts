@@ -4,11 +4,20 @@
 const BY_AREA: { match: RegExp; domains: string[] }[] = [
   {
     match: /\bcary\b/,
-    domains: ["carync.gov", "townofcary.org", "classweb.townofcary.org", "teamsideline.com"],
+    // Cary is in Wake County: county libraries (wake.gov) and Wake schools (wcpss.net) apply too.
+    domains: [
+      "carync.gov",
+      "townofcary.org",
+      "classweb.townofcary.org",
+      "teamsideline.com",
+      "wake.gov",
+      "wakegov.com",
+      "wcpss.net",
+    ],
   },
   {
     match: /\b(wake|raleigh)\b/,
-    domains: ["wake.gov", "raleighnc.gov", "wcpss.net"],
+    domains: ["wake.gov", "wakegov.com", "raleighnc.gov", "wcpss.net"],
   },
   {
     match: /\bdurham\b/,
@@ -16,11 +25,12 @@ const BY_AREA: { match: RegExp; domains: string[] }[] = [
   },
   {
     match: /\b(chapel hill|orange)\b/,
-    domains: ["chapelhillnc.gov", "orangecountync.gov", "chccs.org"],
+    domains: ["chapelhillnc.gov", "chapelhillpubliclibrary.org", "orangecountync.gov", "chccs.org"],
   },
 ];
 
-// Always added.
+// Always added: statewide services plus Triangle-wide youth programs
+// (YMCA financial assistance, Boys & Girls Clubs).
 export const STATEWIDE_DOMAINS = [
   "ncdhhs.gov",
   "ncchildcare.ncdhhs.gov",
@@ -28,6 +38,8 @@ export const STATEWIDE_DOMAINS = [
   "childcareservices.org",
   "foodshuttle.org",
   "foodbankcenc.org",
+  "ymcatriangle.org",
+  "bgcdurham.org",
 ];
 
 // Directory and listing sites: ranked below a program's own page.

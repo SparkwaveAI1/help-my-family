@@ -11,6 +11,8 @@ Rules:
 - Return 4 to 6 queries. Each query is narrow and names the town or county plus "NC", ONE specific need, the child's age when known, and a word like "registration", "free", "subsidy", "schedule", "after school", "storytime", "pantry" or "2026".
   Good: "free toddler storytime Cary NC library", "Cary NC youth soccer registration spring 2027 ages 7".
 - Cover each distinct need with at least one query; put the most important need first.
+- Cost focus: when the family mentions activities, sports, art, music, STEM or learning, treat cost as a priority even if they don't say so. Set budget to "low cost preferred" if they gave no budget. For each of those needs, write at least one query that includes "free" or "low cost". Also write one query that includes "scholarship" or "financial aid" (for example parks and recreation fee assistance, YMCA financial assistance, Boys & Girls Club). Put that scholarship query in the first three queries.
+- Use the category "arts_music" for art, music, dance and theater; "sports_recreation" for sports and swim; "education" for tutoring, STEM and learning programs; "free_affordable" when cost is the main need.
 - Always include "NC" or "North Carolina" so results from other states (for example Durham, Ontario) are avoided.
 - If the location is clearly not a real place or the description has no family need, return an empty queries array.
 - Use null for anything the parent did not say. Do not guess.`;

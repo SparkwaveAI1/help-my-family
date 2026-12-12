@@ -101,3 +101,13 @@ The route returns `SearchResult` plus `sources: { id, url, title }[]` and `queri
 - No diagnosis, eligibility promises or legal advice; quote the program's own criteria.
 - Rank a program's own page and official town, county, library, school and state pages above directory and listing sites (Care.com, pantry directories, camp aggregators, news roundups). Facts that come only from a directory site are needs\_confirmation.
 - Drop results for places outside North Carolina (for example Durham, Ontario, or a Cary outside NC).
+
+### Low-cost activities focus
+
+- Understand step: when the family mentions activities, sports, art, music, STEM or learning, cost is a priority even if unsaid. At least one query per need says "free" or "low cost", and one says "scholarship" or "financial aid" (parks and rec fee assistance, YMCA financial assistance, Boys & Girls Club). Test mode always keeps the scholarship query among its 3.
+- Official-sites search: each area's list covers town parks and recreation, library calendars and school district pages (see lib/officialDomains.ts), plus ymcatriangle.org and bgcdurham.org for every area.
+- Evaluation rules (add to the system prompt in step 5):
+  - When two options fit equally, rank the cheaper one higher.
+  - Always fill the cost fact. If a program offers reduced fees or scholarships, say so in why_it_matches and mark that fact needs_confirmation unless the source states it plainly.
+- Result schema: unchanged except the new category `arts_music` ("Arts and music").
+- Step 9 UI: every card shows cost. Under the search form, four quick-start pills fill the textarea (editable before searching): "Low-cost sports" -> "Affordable sports for my kids, ages 7 and 10, weekends."; "Art and music" -> "Low-cost art or music classes for my 9-year-old."; "Learning and STEM" -> "Free or cheap STEM or tutoring programs for my 12-year-old."; "Free family fun" -> "Free things to do this weekend with a toddler and a 6-year-old."

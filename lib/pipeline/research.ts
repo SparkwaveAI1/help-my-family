@@ -60,7 +60,7 @@ export async function research(
   const client = tavily({ apiKey: process.env.TAVILY_API_KEY });
   const domains = officialDomainsFor(location, profile.town, profile.county);
 
-  const queries = profile.queries.slice(0, full ? 6 : 3);
+  const queries = full ? profile.queries.slice(0, 6) : pickTestQueries(profile.queries);
   const searchDepth = full ? "advanced" : "basic";
   const maxResults = full ? 10 : 5;
   const perSearchCredits = full ? 2 : 1;
@@ -179,4 +179,12 @@ export async function research(
 function rank(s: Source): number {
   if (isDirectoryUrl(s.url)) return 0;
   return s.official ? 2 : 1;
+}
+
+// Test mode runs 3 queries, but keeps one scholarship / financial-aid query if there is one.
+function pickTestQueries(all: string[]): string[] {
+  const aid = all.find((q) => /scholarship|financial aid|fee assistance/i.test(q));
+  const first = all.slice(0, 3);
+  if (!aid || first.includes(aid)) return first;
+  return [...first.slice(0, 2), aid];
 }

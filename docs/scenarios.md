@@ -1,4 +1,4 @@
-## Three Triangle test scenarios
+## Four Triangle test scenarios
 
 The families are made up; the places are real only as search targets. The "likely good sources" are what a strong result tends to find, written from general knowledge, not checked, so judge the app by whether its links are real and current, not by whether it matches this list.
 
@@ -22,6 +22,13 @@ The families are made up; the places are real only as search targets. The "likel
 - **Input:** "Our son is 2 and a half and isn't talking much yet. I was laid off last month and money is tight. We need help with groceries and I'd like to find other parents to talk to."
 - **A good result has:** an early intervention evaluation route for under-3s (marked Confirm first, no diagnosis language); food help with hours or how to apply; a parent support group or program; a general help line. Gaps listed honestly if a need had no good source.
 - **Likely good sources:** NC Infant-Toddler Program and the Children's Developmental Services Agency for Wake County, Wake County Human Services, Food Bank of Central and Eastern North Carolina partner pantries, NC 211, Wake County Smart Start, local parent support groups.
+
+### D. Raleigh: tight budget, art and sports for ages 8 and 11
+
+- **Location:** Raleigh, NC 27604
+- **Input:** "Money is tight right now. My kids are 8 and 11 and I'd like them to try art and sports, ideally low-cost or with financial help. Weekday afternoons or weekends would work."
+- **A good result has:** at least one art program and one sports program with ages and cost shown; at least one fee-assistance or scholarship route (Raleigh Parks, YMCA financial assistance, Boys & Girls Club) marked Confirm first unless the source states it plainly; cheaper options ranked above equally good costlier ones; reduced fees or scholarships named in "Why it fits".
+- **Likely good sources:** Raleigh Parks, Recreation and Cultural Resources youth programs and fee assistance, YMCA of the Triangle financial assistance, Boys & Girls Clubs, Wake County Public Libraries programs.
 
 ### Quick edge tests
 

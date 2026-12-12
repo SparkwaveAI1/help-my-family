@@ -8,6 +8,7 @@ export const Fact = z.object({
 
 export const Category = z.enum([
   "activities",
+  "arts_music",
   "sports_recreation",
   "education",
   "free_affordable",

@@ -38,7 +38,7 @@ Target: about 30 seconds typical, 60 seconds hard limit (export const maxDuratio
 Match DoGoodNow: warm cream-to-mint page gradient, Poppins extrabold headings, Inter body, ink #0f172a text, white rounded-2xl cards with a soft ring, pill buttons (ink background, white bold text), brand green #22c55e and blue #2563eb, purple-pink-orange gradient for the one hero accent. Tokens live in app/globals.css under @theme.
 
 ## Definition of done
-- The three scenarios in docs/scenarios.md each return at least 3 useful recommendations with real source links.
+- Every scenario in docs/scenarios.md returns at least 3 useful recommendations with real source links.
 - The deployed app works with no developer help.
 - Layout works on desktop and on a 375px-wide phone.
 - Clear messages for empty input, no results, timeouts and API failures.

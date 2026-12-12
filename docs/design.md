@@ -68,6 +68,7 @@ body {
 | Category | Color from DoGoodNow | Emoji |
 | --- | --- | --- |
 | Activities | arts #f59e0b on #fef3c7 | 🎨 |
+| Arts and music | #b45309 on #fef3c7 | 🎵 |
 | Sports and recreation | environment #22c55e on #dcfce7 | ⚽ |
 | Education | education #0ea5e9 on #e0f2fe | 📚 |
 | Free and affordable | community #8b5cf6 on #ede9fe | 🎟️ |

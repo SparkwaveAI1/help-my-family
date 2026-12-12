@@ -11,7 +11,7 @@ function loadScenarios(): Scenario[] {
   const md = readFileSync("docs/scenarios.md", "utf8");
   const out: Scenario[] = [];
   for (const block of md.split(/^### /m).slice(1)) {
-    const m = block.match(/^([A-C])\. (.+)$/m);
+    const m = block.match(/^([A-D])\. (.+)$/m);
     const loc = block.match(/\*\*Location:\*\* (.+)/);
     const inp = block.match(/\*\*Input:\*\* "(.+)"/);
     if (m && loc && inp) out.push({ id: m[1], title: m[2], location: loc[1].trim(), input: inp[1] });
@@ -22,7 +22,7 @@ function loadScenarios(): Scenario[] {
 const args = process.argv.slice(2);
 const full = args.includes("--full");
 const mode = full ? "full" : "test";
-const ids = args.filter((a) => /^[A-C]$/i.test(a)).map((a) => a.toUpperCase());
+const ids = args.filter((a) => /^[A-D]$/i.test(a)).map((a) => a.toUpperCase());
 
 const scenarios = loadScenarios().filter((s) => ids.length === 0 || ids.includes(s.id));
 async function main() {
