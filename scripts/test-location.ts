@@ -20,7 +20,7 @@ async function check(name: string, fn: () => void | Promise<void>) {
 const fact = { value: null, status: "needs_confirmation" as const, source_id: null };
 const rec = (name: string, town: string | null, ids = ["s1"]): Recommendation => ({
   name, category: "sports_recreation", description: "d", why_it_matches: "w", location: fact,
-  town, cost: fact, ages: fact, dates_deadlines: fact, eligibility: fact,
+  town, cost: fact, financial_aid: fact, ages: fact, dates_deadlines: fact, eligibility: fact,
   contact: { phone: fact, email: fact, website: fact }, source_ids: ids, next_action: "n", match_score: 0.5,
 });
 
@@ -83,6 +83,17 @@ async function main() {
       const out = validate({ needs_summary: "", gaps: [], disclaimer: "", recommendations: [{ ...rec("A", "Cary"), cost: v(value) }] } as SearchResult, sources, []);
       assert.equal(out.result.recommendations[0].cost.status, "verified", value);
     }
+  });
+
+  await check("financial_aid: 'Not listed' and 'none' become null; a real note stays", () => {
+    const sources = [{ id: "s1" }] as Source[];
+    const a = (value: string | null) => ({ value, status: "verified" as const, source_id: "s1" });
+    const run = (value: string | null) =>
+      validate({ needs_summary: "", gaps: [], disclaimer: "", recommendations: [{ ...rec("A", "Cary"), financial_aid: a(value) }] } as SearchResult, sources, []).result.recommendations[0].financial_aid;
+    for (const v of ["Not listed", "None", "No financial aid", "n/a", null]) assert.equal(run(v).value, null, String(v));
+    const kept = run("Need-based discounts of 25% to 95%");
+    assert.equal(kept.value, "Need-based discounts of 25% to 95%");
+    assert.equal(kept.status, "verified");
   });
 
   // ---- integration (test mode: basic Tavily searches, cached) ----

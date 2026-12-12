@@ -43,6 +43,7 @@ async function main() {
         console.log(`\n  * ${r.name}  [${r.category}]  town: ${r.town ?? "n/a"}  score ${r.match_score}`);
         console.log(`    why: ${r.why_it_matches}`);
         console.log(show("cost", r.cost));
+        console.log(show("fin. aid", r.financial_aid));
         console.log(show("ages", r.ages));
         console.log(show("dates", r.dates_deadlines));
         console.log(show("eligib.", r.eligibility));

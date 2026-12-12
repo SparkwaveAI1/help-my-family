@@ -127,3 +127,10 @@ The route returns `SearchResult` plus `sources: { id, url, title }[]` and `queri
 - The needs profile lists `specific_activities` (for example "soccer", "swim", "robotics"). Each one gets at least one open query naming the activity plus the town and NC.
 - Official-sites queries: one per named activity (up to 2 in full mode), written as "<activity> <town> NC parks and recreation registration", with `includeDomains` set to the area's official sites (carync.gov and townofcary.org for Cary, dprplaymore.org for Durham, and so on). With no named activity, full mode repeats the strongest query as before.
 - Test mode now runs one official-sites query (basic depth) when an activity is named, so about 4 credits instead of 3. It also picks queries per named activity first, then the scholarship query.
+
+### Financial aid
+
+- Each recommendation has `financial_aid` (a Fact): value is a short note only when a source says scholarships, sliding-scale fees, fee assistance or reduced fees are offered; null otherwise, shown as "Not listed". Same Verified / Confirm first rule as other facts; validate.ts nulls notes like "none" or "not listed".
+- Understand writes one query for the main paid activity or care need with "scholarship", "financial assistance" or "reduced fees" plus the town and activity.
+- Evaluate treats a paid program that offers aid as a fit for a budget-limited family and says so in why_it_matches.
+- Card: a "Financial help available" pill next to Cost when financial_aid has a value, with the note and its badge under the cost.

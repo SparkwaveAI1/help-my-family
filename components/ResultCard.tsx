@@ -16,7 +16,18 @@ function Badge({ status }: { status: Fact["status"] }) {
   );
 }
 
-function FactRow({ label, fact, town }: { label: string; fact: Fact; town?: string | null }) {
+function FactRow({
+  label,
+  fact,
+  town,
+  aid,
+}: {
+  label: string;
+  fact: Fact;
+  town?: string | null;
+  aid?: Fact;
+}) {
+  const hasAid = !!aid && aid.value !== null && aid.value !== "";
   const missing = fact.value === null || fact.value === "";
   const isUrl = !missing && /^https?:\/\//i.test(fact.value!);
   return (
@@ -24,6 +35,11 @@ function FactRow({ label, fact, town }: { label: string; fact: Fact; town?: stri
       <dt className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
         {label}
         {!missing && <Badge status={fact.status} />}
+        {hasAid && (
+          <span className="rounded-full bg-[#e0f2fe] px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-brand-blue">
+            Financial help available
+          </span>
+        )}
       </dt>
       <dd className="mt-1 break-words text-sm text-ink">
         {missing ? (
@@ -38,6 +54,11 @@ function FactRow({ label, fact, town }: { label: string; fact: Fact; town?: stri
         {town && (
           <span className="ml-1 rounded-full bg-line-soft px-2 py-0.5 text-xs font-semibold text-ink-soft">
             {town}
+          </span>
+        )}
+        {hasAid && (
+          <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+            {aid!.value} <Badge status={aid!.status} />
           </span>
         )}
       </dd>
@@ -77,7 +98,7 @@ export default function ResultCard({
       </p>
 
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-        <FactRow label="Cost" fact={rec.cost} />
+        <FactRow label="Cost" fact={rec.cost} aid={rec.financial_aid} />
         <FactRow label="Ages" fact={rec.ages} />
         <FactRow label="Dates and deadlines" fact={rec.dates_deadlines} />
         <FactRow label="Eligibility" fact={rec.eligibility} />

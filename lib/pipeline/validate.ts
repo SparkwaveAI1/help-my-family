@@ -31,11 +31,23 @@ function cleanFact(f: Fact, valid: Set<string>): Fact {
   return { value: f.value, source_id, status: verified ? "verified" : "needs_confirmation" };
 }
 
+// Financial aid is "Offered" (a short note) or "Not listed" (value null). Never a guess:
+// a note that itself says "not listed", "none" or "no aid" counts as not listed.
+const NO_AID = /^\s*(none|no|n\/a|no (financial )?(aid|assistance|help|scholarships?))\b/i;
+function cleanAid(f: Fact, valid: Set<string>): Fact {
+  const cleaned = cleanFact(f, valid);
+  if (cleaned.value !== null && (saysNotAvailable(cleaned.value) || NO_AID.test(cleaned.value))) {
+    return { value: null, source_id: null, status: "needs_confirmation" };
+  }
+  return cleaned;
+}
+
 function cleanRec(r: Recommendation, valid: Set<string>): Recommendation {
   return {
     ...r,
     location: cleanFact(r.location, valid),
     cost: cleanFact(r.cost, valid),
+    financial_aid: cleanAid(r.financial_aid, valid),
     ages: cleanFact(r.ages, valid),
     dates_deadlines: cleanFact(r.dates_deadlines, valid),
     eligibility: cleanFact(r.eligibility, valid),

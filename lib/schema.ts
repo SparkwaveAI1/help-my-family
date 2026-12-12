@@ -26,6 +26,7 @@ export const Recommendation = z.object({
   location: Fact,
   town: z.string().nullable(), // town of the program; null if county-wide, statewide or online
   cost: Fact,
+  financial_aid: Fact, // value = short note when the source says aid is offered; null = "Not listed"
   ages: Fact,
   dates_deadlines: Fact,
   eligibility: Fact,
