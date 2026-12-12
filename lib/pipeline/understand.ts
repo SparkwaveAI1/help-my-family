@@ -1,0 +1,57 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { NeedsProfile } from "@/lib/schema";
+import { PipelineError } from "./errors";
+
+const SYSTEM = `You help a parent find local family resources in North Carolina (the Triangle area: Durham, Wake, Orange counties).
+From the parent's location and description, produce a needs profile and search queries.
+
+Rules:
+- Never repeat names or health details in needs_summary; describe needs in general terms (for example "a toddler with a possible speech delay" becomes "early childhood developmental support").
+- Return 4 to 6 queries. Each query is narrow and names the town or county plus "NC", ONE specific need, the child's age when known, and a word like "registration", "free", "subsidy", "schedule", "after school", "storytime", "pantry" or "2026".
+  Good: "free toddler storytime Cary NC library", "Cary NC youth soccer registration spring 2027 ages 7".
+- Cover each distinct need with at least one query; put the most important need first.
+- Always include "NC" or "North Carolina" so results from other states (for example Durham, Ontario) are avoided.
+- If the location is clearly not a real place or the description has no family need, return an empty queries array.
+- Use null for anything the parent did not say. Do not guess.`;
+
+export type UnderstandResult = { profile: NeedsProfile };
+
+export async function understand(
+  client: Anthropic,
+  location: string,
+  description: string,
+): Promise<UnderstandResult> {
+  let msg;
+  try {
+    msg = await client.messages.parse(
+      {
+        model: "claude-sonnet-5-5",
+        max_tokens: 2000,
+        system: SYSTEM,
+        messages: [
+          {
+            role: "user",
+            content: `Location: ${location}\n\nAbout the family: ${description}`,
+          },
+        ],
+        output_config: { effort: "low", format: zodOutputFormat(NeedsProfile) },
+      },
+      { timeout: 20_000, maxRetries: 0 },
+    );
+  } catch (e) {
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new PipelineError("TIMEOUT");
+    throw new PipelineError("AI_UNAVAILABLE");
+  }
+
+  if (msg.stop_reason === "refusal") throw new PipelineError("AI_REFUSED");
+  if (msg.stop_reason === "max_tokens") throw new PipelineError("AI_TRUNCATED");
+
+  const profile = msg.parsed_output;
+  if (!profile) throw new PipelineError("AI_UNAVAILABLE");
+
+  const queries = profile.queries.map((q) => q.trim()).filter(Boolean).slice(0, 6);
+  if (queries.length === 0) throw new PipelineError("NEED_MORE_INFO");
+
+  return { profile: { ...profile, queries } };
+}

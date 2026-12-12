@@ -1,0 +1,77 @@
+// Official sites per area, checked by web search on Dec 12 2026.
+// Subdomains are listed separately: it isn't confirmed includeDomains covers them.
+
+const BY_AREA: { match: RegExp; domains: string[] }[] = [
+  {
+    match: /\bcary\b/,
+    domains: ["carync.gov", "townofcary.org", "classweb.townofcary.org", "teamsideline.com"],
+  },
+  {
+    match: /\b(wake|raleigh)\b/,
+    domains: ["wake.gov", "raleighnc.gov", "wcpss.net"],
+  },
+  {
+    match: /\bdurham\b/,
+    domains: ["dprplaymore.org", "dconc.gov", "durhamcountylibrary.org", "dpsnc.net", "durhamnc.gov"],
+  },
+  {
+    match: /\b(chapel hill|orange)\b/,
+    domains: ["chapelhillnc.gov", "orangecountync.gov", "chccs.org"],
+  },
+];
+
+// Always added.
+export const STATEWIDE_DOMAINS = [
+  "ncdhhs.gov",
+  "ncchildcare.ncdhhs.gov",
+  "nc211.org",
+  "childcareservices.org",
+  "foodshuttle.org",
+  "foodbankcenc.org",
+];
+
+// Directory and listing sites: ranked below a program's own page.
+export const DIRECTORY_DOMAINS = [
+  "care.com",
+  "eventbrite.com",
+  "yelp.com",
+  "sensorysearch.com",
+  "mommypoppins.com",
+  "winnie.com",
+  "sittercity.com",
+  "campnavigator.com",
+  "pantries.org",
+  "foodpantries.org",
+];
+
+export function officialDomainsFor(...areaText: (string | null | undefined)[]): string[] {
+  const text = areaText.filter(Boolean).join(" ").toLowerCase();
+  const out = new Set<string>();
+  for (const area of BY_AREA) {
+    if (area.match.test(text)) area.domains.forEach((d) => out.add(d));
+  }
+  STATEWIDE_DOMAINS.forEach((d) => out.add(d));
+  return [...out];
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function matches(host: string, domain: string): boolean {
+  return host === domain || host.endsWith("." + domain);
+}
+
+export function isOfficialUrl(url: string, domains: string[]): boolean {
+  const host = hostOf(url);
+  return domains.some((d) => matches(host, d)) || host.endsWith(".gov") || host.endsWith(".edu");
+}
+
+export function isDirectoryUrl(url: string): boolean {
+  const host = hostOf(url);
+  return DIRECTORY_DOMAINS.some((d) => matches(host, d));
+}
