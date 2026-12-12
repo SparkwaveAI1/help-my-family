@@ -50,9 +50,15 @@ export default function HomeClient() {
   }, [state.kind]);
 
   function pickTile(starter: string) {
+    // Fills the box only. It never submits.
     setDescription(starter);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    textareaRef.current?.focus({ preventScroll: true });
+    setTimeout(() => {
+      const box = textareaRef.current;
+      if (!box) return;
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(starter.length, starter.length); // cursor at the end, ready to edit
+    }, 0);
   }
 
   async function search() {
