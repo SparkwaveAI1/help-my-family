@@ -70,7 +70,22 @@ async function main() {
     assert.equal(out.report.unknownSource, 1);
   });
 
-  // ---- integration (test mode: 3 basic Tavily searches, cached) ----
+  await check("validate never keeps Verified on 'not listed / not published / not available'", () => {
+    const sources = [{ id: "s1" }] as Source[];
+    const v = (value: string) => ({ value, status: "verified" as const, source_id: "s1" });
+    const bad = ["Not listed", "Camp schedule not yet published", "Prices are not available online", "Not listed in the source", "TBD", "No price listed", "Unknown", "Dates aren't posted yet", "Contact info is not provided"];
+    const good = ["Free", "$60 resident / $85 non-resident", "Sat 10 am-2 pm", "Ages 5-14", "1408 Boulderstone Way, Cary, NC 27519", "Register by Jan 9"];
+    for (const value of bad) {
+      const out = validate({ needs_summary: "", gaps: [], disclaimer: "", recommendations: [{ ...rec("A", "Cary"), cost: v(value) }] } as SearchResult, sources, []);
+      assert.equal(out.result.recommendations[0].cost.status, "needs_confirmation", value);
+    }
+    for (const value of good) {
+      const out = validate({ needs_summary: "", gaps: [], disclaimer: "", recommendations: [{ ...rec("A", "Cary"), cost: v(value) }] } as SearchResult, sources, []);
+      assert.equal(out.result.recommendations[0].cost.status, "verified", value);
+    }
+  });
+
+  // ---- integration (test mode: basic Tavily searches, cached) ----
   const desc = "We just moved here. Our kids are 7 and 12. The 7-year-old wants soccer, the 12-year-old likes robotics. Low cost, weekends.";
 
   await check("27513 + nearby returns only Cary, Morrisville, Apex or Raleigh results", async () => {
