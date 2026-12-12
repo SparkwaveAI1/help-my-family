@@ -95,7 +95,9 @@ function matches(host: string, domain: string): boolean {
 
 export function isOfficialUrl(url: string, domains: string[]): boolean {
   const host = hostOf(url);
-  return domains.some((d) => matches(host, d)) || host.endsWith(".gov") || host.endsWith(".edu");
+  // Listed domains, or a North Carolina government site (nc.gov, wakegov-style names end in nc.gov).
+  // Not any .gov: a Nevada county site is not an official source for a family in Cary.
+  return domains.some((d) => matches(host, d)) || /(^|\.)nc\.gov$/.test(host);
 }
 
 export function isDirectoryUrl(url: string): boolean {

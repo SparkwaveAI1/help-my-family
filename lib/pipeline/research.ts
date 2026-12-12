@@ -10,7 +10,7 @@ export type Mode = "test" | "full";
 
 export type ResearchResult = {
   queries: string[]; // open queries actually run
-  officialQuery: string | null;
+  officialQueries: string[];
   perQuery: { query: string; official: boolean; count: number | null }[]; // null = failed
   sources: Source[];
   extractedCount: number;
@@ -22,7 +22,13 @@ const CACHE_DIR = path.join(process.cwd(), ".cache", "tavily");
 const MAX_PAGE_CHARS = 6000;
 
 // Dev cache: test mode only, holds made-up scenario input, never real family input.
-async function cached<T>(mode: Mode, key: unknown, fn: () => Promise<T>): Promise<T> {
+// Empty or failed-looking responses are not cached, so a transient empty result is not replayed.
+async function cached<T>(
+  mode: Mode,
+  key: unknown,
+  fn: () => Promise<T>,
+  worthCaching: (v: T) => boolean = () => true,
+): Promise<T> {
   if (mode !== "test") return fn();
   const file = path.join(
     CACHE_DIR,
@@ -34,8 +40,10 @@ async function cached<T>(mode: Mode, key: unknown, fn: () => Promise<T>): Promis
     // miss
   }
   const value = await fn();
-  await mkdir(CACHE_DIR, { recursive: true });
-  await writeFile(file, JSON.stringify(value));
+  if (worthCaching(value)) {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(file, JSON.stringify(value));
+  }
   return value;
 }
 
@@ -61,14 +69,14 @@ export async function research(
   const client = tavily({ apiKey: process.env.TAVILY_API_KEY });
   const domains = officialDomainsFor(location, profile.town, profile.county, areaText);
 
-  const queries = full ? profile.queries.slice(0, 6) : pickTestQueries(profile.queries);
+  const queries = full ? profile.queries.slice(0, 6) : pickTestQueries(profile.queries, profile.specific_activities);
   const searchDepth = full ? "advanced" : "basic";
   const maxResults = full ? 10 : 5;
   const perSearchCredits = full ? 2 : 1;
 
   const jobs = queries.map((q) => ({ query: q, official: false }));
-  const officialQuery = full ? queries[0] : null;
-  if (officialQuery) jobs.push({ query: officialQuery, official: true });
+  const officialQueries = officialQueriesFor(profile, queries, full);
+  for (const q of officialQueries) jobs.push({ query: q, official: true });
 
   let credits = 0;
   const t0 = Date.now();
@@ -84,8 +92,11 @@ export async function research(
         ...(job.official ? { includeDomains: domains } : {}),
       };
       try {
-        const res = await cached(mode, { s: job.query, opts }, () =>
-          client.search(job.query, opts as never),
+        const res = await cached(
+          mode,
+          { s: job.query, opts },
+          () => client.search(job.query, opts as never),
+          (v) => v.results.length > 0,
         );
         credits += perSearchCredits;
         const hits: RawHit[] = res.results.map((r) => ({
@@ -168,7 +179,7 @@ export async function research(
 
   return {
     queries,
-    officialQuery,
+    officialQueries,
     perQuery,
     sources,
     extractedCount,
@@ -182,10 +193,32 @@ function rank(s: Source): number {
   return s.official ? 2 : 1;
 }
 
-// Test mode runs 3 queries, but keeps one scholarship / financial-aid query if there is one.
-function pickTestQueries(all: string[]): string[] {
-  const aid = all.find((q) => /scholarship|financial aid|fee assistance/i.test(q));
-  const first = all.slice(0, 3);
-  if (!aid || first.includes(aid)) return first;
-  return [...first.slice(0, 2), aid];
+const firstWord = (a: string) => a.trim().toLowerCase().split(/\s+/)[0] ?? "";
+
+// Test mode runs 3 queries: one per named activity (up to 2), then the scholarship / financial
+// aid query, then whatever comes first.
+function pickTestQueries(all: string[], activities: string[]): string[] {
+  const chosen: string[] = [];
+  const add = (q?: string) => {
+    if (q && !chosen.includes(q) && chosen.length < 3) chosen.push(q);
+  };
+  for (const a of activities.slice(0, 2)) {
+    const w = firstWord(a);
+    if (w) add(all.find((q) => q.toLowerCase().includes(w)));
+  }
+  add(all.find((q) => /scholarship|financial aid|financial assistance|fee assistance|reduced fee/i.test(q)));
+  all.forEach(add);
+  return chosen;
+}
+
+// Official-sites queries (includeDomains = the area's official sites). One per named activity
+// plus the town, so "soccer" reaches the town parks and recreation pages. With no named
+// activity, full mode repeats the strongest query; test mode skips it.
+function officialQueriesFor(profile: NeedsProfile, queries: string[], full: boolean): string[] {
+  const town = profile.town?.trim();
+  const acts = profile.specific_activities.map((a) => a.trim()).filter(Boolean);
+  if (town && acts.length > 0) {
+    return acts.slice(0, full ? 2 : 1).map((a) => `${a} ${town} NC parks and recreation registration`);
+  }
+  return full ? [queries[0]] : [];
 }

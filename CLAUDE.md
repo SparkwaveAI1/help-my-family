@@ -29,7 +29,7 @@ Contest build: Claude x Tavily Build Day. Submission is due at 2:30 PM ET. A com
 
 ## Pipeline (POST /api/search, code in lib/pipeline/)
 1. understand.ts: one Claude call returns the needs profile and 4 to 6 search queries.
-2. research.ts: 4 to 6 narrow queries plus one official-sites query (includeDomains from lib/officialDomains.ts), all in parallel with searchDepth "advanced", maxResults 10, timeRange "year"; dedupe by URL; extract the top 5 pages. Test mode (HMF_TEST_MODE=1 or mode "test"): 3 queries, basic depth, 5 results, no official search, no extract, dev cache in .cache/tavily. Full details in docs/plan.md.
+2. research.ts: 4 to 6 narrow queries plus official-sites queries (one per named activity, else the strongest query; includeDomains from lib/officialDomains.ts), all in parallel with searchDepth "advanced", maxResults 10, timeRange "year"; dedupe by URL; extract the top 5 pages. Test mode (HMF_TEST_MODE=1 or mode "test"): 3 queries, basic depth, 5 results, one official-sites query only when an activity is named, no extract, dev cache in .cache/tavily. Full details in docs/plan.md.
 3. recommend.ts: one Claude call turns the sources into recommendations that match lib/schema.ts.
 4. validate.ts: drops recommendations whose URLs were not retrieved; caps the list at 8.
 Target: about 30 seconds typical, 60 seconds hard limit (export const maxDuration = 60).

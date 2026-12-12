@@ -49,6 +49,7 @@ export const NeedsProfile = z.object({
   needs_summary: z.string(), // plain summary, no names, no health details repeated back
   categories: z.array(Category),
   children_ages: z.array(z.string()),
+  specific_activities: z.array(z.string()), // specific activities named, e.g. "soccer", "swim", "robotics"
   budget: z.string().nullable(),
   schedule: z.string().nullable(),
   transport: z.string().nullable(),

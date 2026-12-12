@@ -16,6 +16,7 @@ Rules:
 - Write for a busy parent: plain words, short sentences, one clear next step each (next_action).
 - No diagnosis, eligibility promises or legal advice; quote the program's own criteria.
 - Keep the output short, because length is what makes this step slow: description is one sentence, why_it_matches is at most two short sentences, next_action is one short sentence, fact values are short phrases. Skip contact fields the sources do not give (value null).
+- Named activities: if the family named a specific activity (see "Named activities" below) and no source gives you a program for it, put that activity in gaps by name (for example "No youth soccer program found in the sources"). Never pad the list with a different sport to fill the gap.
 - Merge duplicates. Return at most 6 recommendations, best first. If a need has no good source, list it in gaps instead of guessing.
 - needs_summary: no names, no health details repeated back.
 - disclaimer: "Details change; confirm with each program."`;
@@ -55,6 +56,7 @@ ${JSON.stringify(
     summary: profile.needs_summary,
     categories: profile.categories,
     children_ages: profile.children_ages,
+    named_activities: profile.specific_activities,
     budget: profile.budget,
     schedule: profile.schedule,
     transport: profile.transport,

@@ -121,3 +121,9 @@ The route returns `SearchResult` plus `sources: { id, url, title }[]` and `queri
 - Step 8 route: accept `nearby: boolean` (default false) and return `searchedAround` and `towns`.
 - Step 9 UI: a two-option toggle under the location field ("My town" default, "My town and nearby"); a "We searched around [town]" note when `searchedAround` is set; every card shows the program's town next to Location.
 - Tests: `npx tsx scripts/test-location.ts` (unit checks are free; two integration checks run in test mode).
+
+### Named activities (soccer gap fix)
+
+- The needs profile lists `specific_activities` (for example "soccer", "swim", "robotics"). Each one gets at least one open query naming the activity plus the town and NC.
+- Official-sites queries: one per named activity (up to 2 in full mode), written as "<activity> <town> NC parks and recreation registration", with `includeDomains` set to the area's official sites (carync.gov and townofcary.org for Cary, dprplaymore.org for Durham, and so on). With no named activity, full mode repeats the strongest query as before.
+- Test mode now runs one official-sites query (basic depth) when an activity is named, so about 4 credits instead of 3. It also picks queries per named activity first, then the scholarship query.
