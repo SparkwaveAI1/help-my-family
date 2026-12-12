@@ -2,7 +2,7 @@
 
 **Live site: https://help-my-family.vercel.app**
 
-A parent types their town or ZIP and describes their family's needs in plain language. Help My Family researches live local resources and returns a short, sourced list: costs, ages, dates, financial help, and one clear next step for each. It is a standalone companion to [DoGoodNow](https://dogoodnow.info). Built for the Claude x Tavily Build Day.
+A parent types their town or ZIP and describes their family's needs in plain language. Help My Family researches live local resources and returns a short, sourced list: costs, ages, dates, financial help, and one clear next step for each. Built for the Claude x Tavily Build Day.
 
 ## How it works
 

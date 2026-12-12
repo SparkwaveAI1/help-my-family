@@ -1,6 +1,6 @@
 import type { Category } from "@/lib/schema";
 
-// Chip colors from docs/design.md (DoGoodNow cause colors).
+// Chip colors from docs/design.md.
 export const CATEGORY_META: Record<
   Category,
   { label: string; emoji: string; color: string; bg: string }

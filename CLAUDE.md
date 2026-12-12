@@ -1,6 +1,6 @@
 # Help My Family
 
-A parent enters their location and describes their family's needs in plain language. The app uses Claude and Tavily to research live local resources and returns personalized, sourced, actionable recommendations. It is a standalone companion to DoGoodNow (dogoodnow.info), a platform connecting volunteers, nonprofits and local organizations.
+A parent enters their location and describes their family's needs in plain language. The app uses Claude and Tavily to research live local resources and returns personalized, sourced, actionable recommendations.
 
 Contest build: Claude x Tavily Build Day. Submission is due at 2:30 PM ET. A complete, reliable product beats extra features.
 
@@ -24,7 +24,7 @@ Contest build: Claude x Tavily Build Day. Submission is due at 2:30 PM ET. A com
 - Each fact carries a status: "verified" (stated on a retrieved page) or "needs_confirmation" (implied, old, or unclear). The UI shows the difference.
 - Every recommendation links to at least one URL that Tavily actually returned. The server drops any recommendation whose source URL is not in the retrieved set.
 - Give no medical, legal or financial advice beyond pointing to the program and its own words.
-- Do not add authentication, payments, persistent storage, maps or DoGoodNow integration until every acceptance criterion passes.
+- Do not add authentication, payments, persistent storage, maps or outside integrations until every acceptance criterion passes.
 - Errors are handled: friendly message, retry button, never a blank screen or stack trace.
 
 ## Pipeline (POST /api/search, code in lib/pipeline/)
@@ -35,7 +35,7 @@ Contest build: Claude x Tavily Build Day. Submission is due at 2:30 PM ET. A com
 Target: about 30 seconds typical, 60 seconds hard limit (export const maxDuration = 60).
 
 ## Design
-Match DoGoodNow: warm cream-to-mint page gradient, Poppins extrabold headings, Inter body, ink #0f172a text, white rounded-2xl cards with a soft ring, pill buttons (ink background, white bold text), brand green #22c55e and blue #2563eb, purple-pink-orange gradient for the one hero accent. Tokens live in app/globals.css under @theme.
+Warm cream-to-mint page gradient, Poppins extrabold headings, Inter body, ink #0f172a text, white rounded-2xl cards with a soft ring, pill buttons (ink background, white bold text), brand green #22c55e and blue #2563eb, purple-pink-orange gradient for the one hero accent. Tokens live in app/globals.css under @theme.
 
 ## Definition of done
 - Every scenario in docs/scenarios.md returns at least 3 useful recommendations with real source links.

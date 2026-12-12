@@ -1,8 +1,8 @@
-## Visual design matching DoGoodNow
+## Visual design
 
-The values below were read from the DoGoodNow repo (app/globals.css, layout, button, logo, card and homepage files) and the live homepage text; anything marked *inferred* is a suggestion for Help My Family. Nothing in the DoGoodNow repo or site was changed.
+The design tokens and component rules for Help My Family. Anything marked *inferred* is a suggestion.
 
-### What DoGoodNow looks like (read from the repo)
+### Look and feel
 
 - **Page:** warm vertical gradient from cream #fefbf6 to mint #f7faf7, fixed behind everything.
 - **Type:** Poppins for headings (weights 400 to 800, headings at extrabold 800, tight tracking), Inter for body text. Hero headline is `text-5xl md:text-7xl font-extrabold tracking-tight`.
@@ -15,7 +15,7 @@ The values below were read from the DoGoodNow repo (app/globals.css, layout, but
 - **Header:** sticky, 64 to 72px tall, translucent cream with blur, nav links 13px semibold soft gray.
 - **Tone:** warm, upbeat, community-minded, direct ("Make an Impact Today", "Show up. Help out.", "A place where good people and good causes find each other.").
 
-### Paste into app/globals.css (read from the repo, plus two inferred status colors)
+### Paste into app/globals.css (plus inferred status colors)
 
 ```css
 @import 'tailwindcss';
@@ -58,14 +58,14 @@ body {
 
 ### Component notes for Help My Family
 
-- **Wordmark** (*inferred*): "HelpMy" in brand green and "Family" in brand blue, same style as the DoGoodNow wordmark, with a small "a DoGoodNow companion" line in ink-muted under it.
+- **Wordmark** (*inferred*): "HelpMy" in brand green and "Family" in brand blue. Text only, no tagline.
 - **Hero** (*inferred copy*): "Find help for your family, **today**" with "today" in the purple-pink-orange gradient; one sentence under it in ink-soft.
 - **Search form:** white `rounded-2xl` card with a ring; location input, a textarea, and the gradient pill button "Find resources". A note under the textarea: "Please don't include names. We don't save what you type."
-- **Result card:** same card style as DoGoodNow's opportunity cards: category chip, name as a Poppins extrabold title, "Why it fits" line, a small facts grid (cost, ages, dates, eligibility, location, contact), then a pill button for the next action and source links.
+- **Result card:** white rounded card with a thin ring: category chip, name as a Poppins extrabold title, "Why it fits" line, a small facts grid (cost, ages, dates, eligibility, location, contact), then a pill button for the next action and source links.
 - **Fact badges** (*inferred*): green pill "Verified" (verified on verified-soft) and amber pill "Confirm first" (confirm on confirm-soft) beside each fact.
-- **Category chips** (*inferred mapping onto DoGoodNow's cause colors*):
+- **Category chips** (*inferred*):
 
-| Category | Color from DoGoodNow | Emoji |
+| Category | Chip colors | Emoji |
 | --- | --- | --- |
 | Activities | arts #f59e0b on #fef3c7 | 🎨 |
 | Arts and music | #b45309 on #fef3c7 | 🎵 |

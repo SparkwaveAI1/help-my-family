@@ -5,9 +5,6 @@ export default function Wordmark() {
         <span className="text-brand-green">HelpMy</span>
         <span className="text-brand-blue">Family</span>
       </div>
-      <div className="mt-1 text-[11px] font-medium text-ink-muted">
-        a DoGoodNow companion
-      </div>
     </div>
   );
 }
