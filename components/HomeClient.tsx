@@ -36,6 +36,11 @@ export default function HomeClient() {
   const [description, setDescription] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [steps, setSteps] = useState<string[]>([]); // real progress lines, oldest first
+  // "Find more like this": the first results are kept so "Back to first results" can restore them.
+  const [original, setOriginal] = useState<ApiOk | null>(null);
+  const [similarTo, setSimilarTo] = useState<string | null>(null);
+  const lastInput = useRef<{ location: string; description: string; nearby: boolean } | null>(null);
+  const lastOpts = useRef<{ similarTo?: string } | undefined>(undefined);
 
   const formRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -61,13 +66,25 @@ export default function HomeClient() {
     }, 0);
   }
 
-  async function search() {
+  function backToFirst() {
+    if (!original) return;
+    setState({ kind: "done", data: original });
+    setOriginal(null);
+    setSimilarTo(null);
+    lastOpts.current = undefined;
+  }
+
+  async function search(opts?: { similarTo?: string }) {
     if (loading) return;
-    if (location.trim().length < 2) {
+    lastOpts.current = opts;
+    const similar = opts?.similarTo && lastInput.current ? opts.similarTo : null;
+    // A similar-programs search reuses the location, toggle and description of the first search.
+    const input = similar ? lastInput.current! : { location, description, nearby };
+    if (!similar && location.trim().length < 2) {
       setState({ kind: "error", message: "Add a town or ZIP code so we know where to look.", retryable: false });
       return;
     }
-    if (description.trim().length < 10) {
+    if (!similar && description.trim().length < 10) {
       setState({
         kind: "error",
         message: "Tell us a little more about what your family needs, like ages and what you're looking for.",
@@ -75,7 +92,7 @@ export default function HomeClient() {
       });
       return;
     }
-    if (description.length > MAX_DESCRIPTION) {
+    if (!similar && description.length > MAX_DESCRIPTION) {
       setState({
         kind: "error",
         message: "That's a bit long. Please keep it under 1,500 characters, and leave out names.",
@@ -84,6 +101,14 @@ export default function HomeClient() {
       return;
     }
 
+    if (similar) {
+      setOriginal(original ?? (state.kind === "done" ? state.data : null));
+      setSimilarTo(similar);
+    } else {
+      lastInput.current = input;
+      setOriginal(null);
+      setSimilarTo(null);
+    }
     setState({ kind: "loading" });
     setSteps(["Planning searches…"]);
     const controller = new AbortController();
@@ -93,7 +118,7 @@ export default function HomeClient() {
       const res = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({ location, description, nearby }),
+        body: JSON.stringify({ ...input, similar_to: similar ?? undefined }),
         signal: controller.signal,
       });
 
@@ -265,17 +290,38 @@ export default function HomeClient() {
             <p className="text-sm font-semibold">{state.message}</p>
             <button
               type="button"
-              onClick={() => (state.retryable ? search() : setState({ kind: "idle" }))}
+              onClick={() => (state.retryable ? search(lastOpts.current) : setState({ kind: "idle" }))}
               className="mt-4 rounded-full bg-ink px-5 py-2.5 font-display text-sm font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
             >
               Try again
             </button>
+            {similarTo && original && (
+              <button
+                type="button"
+                onClick={backToFirst}
+                className="ml-3 text-sm font-semibold text-brand-blue underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              >
+                ← Back to first results
+              </button>
+            )}
           </div>
         )}
 
         {state.kind === "done" && (
           <section className="mt-8">
-            <h2 className="font-display text-2xl font-extrabold">What we found</h2>
+            {similarTo && original && (
+              <button
+                type="button"
+                onClick={backToFirst}
+                className="mb-3 text-sm font-semibold text-brand-blue underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              >
+                ← Back to first results
+              </button>
+            )}
+            <h2 className="font-display text-2xl font-extrabold">
+              {similarTo ? "More like this, cheaper first" : "What we found"}
+            </h2>
+            {similarTo && <p className="mt-1 text-sm text-ink-soft">Similar to: {similarTo}</p>}
             <p className="mt-2 text-sm text-ink-soft">{state.data.result.needs_summary}</p>
             <p className="mt-1 text-xs text-ink-muted">
               {state.data.searchedAround
@@ -285,7 +331,7 @@ export default function HomeClient() {
 
             <div className="mt-5 space-y-5">
               {state.data.result.recommendations.map((r) => (
-                <ResultCard key={r.name} rec={r} sources={sourceMap} />
+                <ResultCard key={r.name} rec={r} sources={sourceMap} onFindSimilar={() => search({ similarTo: r.name })} />
               ))}
             </div>
 

@@ -12,6 +12,12 @@ const Body = z.object({
     .min(10, "Tell us a little more about what your family needs.")
     .max(1500, "That's too long. Please keep it under 1,500 characters, and leave out names."),
   nearby: z.boolean().optional().default(false), // false = "My town", true = "My town and nearby"
+  // "Find more like this": the program name to find similar programs for (one line, short).
+  similar_to: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, " ").trim())
+    .pipe(z.string().min(1).max(150))
+    .optional(),
 });
 
 const STATUS: Record<PipelineErrorCode, number> = {
@@ -62,6 +68,7 @@ export async function POST(req: Request) {
         try {
           const out = await runSearch({
             ...parsed.data,
+            similarTo: parsed.data.similar_to,
             mode,
             onProgress: (text) => send({ type: "step", text }),
           });
@@ -92,7 +99,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    return Response.json(payload(await runSearch({ ...parsed.data, mode })));
+    return Response.json(payload(await runSearch({ ...parsed.data, similarTo: parsed.data.similar_to, mode })));
   } catch (e) {
     if (e instanceof PipelineError) return fail(STATUS[e.code], e.code, e.message);
     return fail(500, "UNKNOWN", "Something went wrong on our side. Please try again.");

@@ -42,16 +42,26 @@ async function attempt(
   allowedTowns: string[],
   sources: Source[],
   timeoutMs: number,
+  similarTo?: string,
 ): Promise<SearchResult> {
-  const user = buildUserPrompt(profile, allowedTowns, sources);
+  const user = buildUserPrompt(profile, allowedTowns, sources, similarTo);
   return runOnce(client, user, timeoutMs);
 }
 
-export function buildUserPrompt(profile: NeedsProfile, allowedTowns: string[], sources: Source[]): string {
+export function buildUserPrompt(
+  profile: NeedsProfile,
+  allowedTowns: string[],
+  sources: Source[],
+  similarTo?: string,
+): string {
   const today = new Date().toISOString().slice(0, 10);
   return `Today: ${today}
 Allowed towns: ${allowedTowns.length ? allowedTowns.join(", ") : "not restricted"}
-
+${
+    similarTo
+      ? `Similar-programs request: the family liked "${similarTo}". Return programs similar to it, not that program itself, with the cheapest options ranked first (free before low cost before paid; a paid program with financial aid ranks above one without).\n`
+      : ""
+  }
 Family needs (no names):
 ${JSON.stringify(
   {
@@ -105,15 +115,16 @@ export async function recommend(
   allowedTowns: string[],
   sources: Source[],
   budgetMs = 40_000,
+  similarTo?: string,
 ): Promise<SearchResult> {
   const start = Date.now();
   const first = Math.max(5_000, Math.min(40_000, budgetMs));
   try {
-    return await attempt(client, profile, allowedTowns, sources.slice(0, 15), first);
+    return await attempt(client, profile, allowedTowns, sources.slice(0, 15), first, similarTo);
   } catch (e) {
     if (e instanceof PipelineError && e.code === "AI_REFUSED") throw e;
     const left = budgetMs - (Date.now() - start);
     if (left < 10_000) throw e;
-    return await attempt(client, profile, allowedTowns, sources.slice(0, 8), left);
+    return await attempt(client, profile, allowedTowns, sources.slice(0, 8), left, similarTo);
   }
 }

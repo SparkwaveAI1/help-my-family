@@ -69,9 +69,11 @@ function FactRow({
 export default function ResultCard({
   rec,
   sources,
+  onFindSimilar,
 }: {
   rec: Recommendation;
   sources: Map<string, SourceRef>;
+  onFindSimilar?: () => void;
 }) {
   const meta = CATEGORY_META[rec.category];
   const cited = rec.source_ids.map((id) => sources.get(id)).filter((s): s is SourceRef => !!s);
@@ -123,6 +125,16 @@ export default function ResultCard({
           <p className="text-sm font-semibold">{rec.next_action}</p>
         )}
       </div>
+
+      {onFindSimilar && (
+        <button
+          type="button"
+          onClick={onFindSimilar}
+          className="mt-4 rounded-full border border-line bg-white px-4 py-2 font-display text-xs font-bold text-ink hover:bg-line-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+        >
+          Find more like this
+        </button>
+      )}
 
       {cited.length > 0 && (
         <ol className="mt-4 space-y-1 text-xs text-ink-soft">
