@@ -55,10 +55,11 @@ export async function research(
   profile: NeedsProfile,
   location: string,
   mode: Mode,
+  areaText: string[] = [],
 ): Promise<ResearchResult> {
   const full = mode === "full";
   const client = tavily({ apiKey: process.env.TAVILY_API_KEY });
-  const domains = officialDomainsFor(location, profile.town, profile.county);
+  const domains = officialDomainsFor(location, profile.town, profile.county, areaText);
 
   const queries = full ? profile.queries.slice(0, 6) : pickTestQueries(profile.queries);
   const searchDepth = full ? "advanced" : "basic";

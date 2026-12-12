@@ -13,16 +13,20 @@ Rules:
 - Cover each distinct need with at least one query; put the most important need first.
 - Cost focus: when the family mentions activities, sports, art, music, STEM or learning, treat cost as a priority even if they don't say so. Set budget to "low cost preferred" if they gave no budget. For each of those needs, write at least one query that includes "free" or "low cost". Also write one query that includes "scholarship" or "financial aid" (for example parks and recreation fee assistance, YMCA financial assistance, Boys & Girls Club). Put that scholarship query in the first three queries.
 - Use the category "arts_music" for art, music, dance and theater; "sports_recreation" for sports and swim; "education" for tutoring, STEM and learning programs; "free_affordable" when cost is the main need.
+- Search area: when a search area is given, set town and county from it, and name only towns from that list in queries. The family's own town comes first. When several towns are listed ("nearby" is on), name the family's town in most queries and spread the neighbors across the rest, or name two towns in one query. Never name a town outside the list. When no search area is given, work out the town and county from the location yourself.
 - Always include "NC" or "North Carolina" so results from other states (for example Durham, Ontario) are avoided.
 - If the location is clearly not a real place or the description has no family need, return an empty queries array.
 - Use null for anything the parent did not say. Do not guess.`;
 
 export type UnderstandResult = { profile: NeedsProfile };
 
+export type SearchArea = { towns: string[]; county: string | null; nearby: boolean };
+
 export async function understand(
   client: Anthropic,
   location: string,
   description: string,
+  area?: SearchArea,
 ): Promise<UnderstandResult> {
   let msg;
   try {
@@ -34,7 +38,7 @@ export async function understand(
         messages: [
           {
             role: "user",
-            content: `Location: ${location}\n\nAbout the family: ${description}`,
+            content: `Location: ${location}\n${areaLine(area)}\nAbout the family: ${description}`,
           },
         ],
         output_config: { effort: "low", format: zodOutputFormat(NeedsProfile) },
@@ -56,4 +60,11 @@ export async function understand(
   if (queries.length === 0) throw new PipelineError("NEED_MORE_INFO");
 
   return { profile: { ...profile, queries } };
+}
+
+function areaLine(area?: SearchArea): string {
+  if (!area) return "Search area: not given; work it out from the location.\n";
+  return `Search area: ${area.towns.join(", ")}${area.county ? ` (${area.county} County)` : ""}. ${
+    area.nearby ? "Nearby towns are included." : "Home town only."
+  }\n`;
 }

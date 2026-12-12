@@ -24,6 +24,7 @@ export const Recommendation = z.object({
   description: z.string(),
   why_it_matches: z.string(), // tied to what the parent said
   location: Fact,
+  town: z.string().nullable(), // town of the program; null if county-wide, statewide or online
   cost: Fact,
   ages: Fact,
   dates_deadlines: Fact,

@@ -24,9 +24,24 @@ const BY_AREA: { match: RegExp; domains: string[] }[] = [
     domains: ["dprplaymore.org", "dconc.gov", "durhamcountylibrary.org", "dpsnc.net", "durhamnc.gov"],
   },
   {
-    match: /\b(chapel hill|orange)\b/,
+    match: /\b(chapel hill|orange|carrboro|hillsborough)\b/,
     domains: ["chapelhillnc.gov", "chapelhillpubliclibrary.org", "orangecountync.gov", "chccs.org"],
   },
+  // Other Triangle towns (verified to resolve; a few answer bots with "Access Denied").
+  { match: /\bapex\b/, domains: ["apexnc.org"] },
+  { match: /\bmorrisville\b/, domains: ["morrisvillenc.gov"] },
+  { match: /\bholly springs\b/, domains: ["hollyspringsnc.gov"] },
+  { match: /\bfuquay-varina\b/, domains: ["fuquay-varina.org"] },
+  { match: /\bgarner\b/, domains: ["garnernc.gov"] },
+  { match: /\bwake forest\b/, domains: ["wakeforestnc.gov"] },
+  { match: /\bknightdale\b/, domains: ["knightdalenc.gov"] },
+  { match: /\brolesville\b/, domains: ["rolesvillenc.gov"] },
+  { match: /\b(chatham|pittsboro|siler city)\b/, domains: ["chathamcountync.gov"] },
+  { match: /\bpittsboro\b/, domains: ["pittsboronc.gov"] },
+  { match: /\bsiler city\b/, domains: ["silercity.org"] },
+  { match: /\b(johnston|clayton|smithfield|selma|benson|four oaks|kenly)\b/, domains: ["johnstonnc.com"] },
+  { match: /\bclayton\b/, domains: ["townofclaytonnc.org"] },
+  { match: /\bhillsborough\b/, domains: ["hillsboroughnc.gov"] },
 ];
 
 // Always added: statewide services plus Triangle-wide youth programs
@@ -56,8 +71,8 @@ export const DIRECTORY_DOMAINS = [
   "foodpantries.org",
 ];
 
-export function officialDomainsFor(...areaText: (string | null | undefined)[]): string[] {
-  const text = areaText.filter(Boolean).join(" ").toLowerCase();
+export function officialDomainsFor(...areaText: (string | null | undefined | string[])[]): string[] {
+  const text = areaText.flat().filter(Boolean).join(" ").toLowerCase();
   const out = new Set<string>();
   for (const area of BY_AREA) {
     if (area.match.test(text)) area.domains.forEach((d) => out.add(d));

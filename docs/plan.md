@@ -111,3 +111,13 @@ The route returns `SearchResult` plus `sources: { id, url, title }[]` and `queri
   - Always fill the cost fact. If a program offers reduced fees or scholarships, say so in why_it_matches and mark that fact needs_confirmation unless the source states it plainly.
 - Result schema: unchanged except the new category `arts_music` ("Arts and music").
 - Step 9 UI: every card shows cost. Under the search form, four quick-start pills fill the textarea (editable before searching): "Low-cost sports" -> "Affordable sports for my kids, ages 7 and 10, weekends."; "Art and music" -> "Low-cost art or music classes for my 9-year-old."; "Learning and STEM" -> "Free or cheap STEM or tutoring programs for my 12-year-old."; "Free family fun" -> "Free things to do this weekend with a toddler and a 6-year-old."
+
+### Location handling (no map or geocoding)
+
+- `lib/areas.ts` maps Triangle ZIPs (Wake, Durham, Orange, Chatham, Johnston) to `{ town, county, nearbyTowns }`; a typed town name matches the same entries. `resolveLocation(input)` returns the entry or `{ known: false }`.
+- Unknown ZIP or town: Claude's reading of the location is used (home town only) and the response sets `searchedAround`; the results page says "We searched around [town]".
+- `runSearch({ location, description, mode, nearby })`: `nearby` false = "My town" (default), true = "My town and nearby". Queries and the official-sites search use the home town, or the town plus `nearbyTowns`, and their counties.
+- Evaluate and validate: programs located in a town outside the allowed set (or outside NC) are dropped. County-wide, statewide and online programs (`town: null`) are kept. The Recommendation schema gains `town: string | null`.
+- Step 8 route: accept `nearby: boolean` (default false) and return `searchedAround` and `towns`.
+- Step 9 UI: a two-option toggle under the location field ("My town" default, "My town and nearby"); a "We searched around [town]" note when `searchedAround` is set; every card shows the program's town next to Location.
+- Tests: `npx tsx scripts/test-location.ts` (unit checks are free; two integration checks run in test mode).
