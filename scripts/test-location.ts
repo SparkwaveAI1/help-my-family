@@ -96,6 +96,23 @@ async function main() {
     assert.equal(kept.status, "verified");
   });
 
+  await check("one tag per field: absent values become null (no tag); mixed text keeps one tag", () => {
+    const sources = [{ id: "s1" }] as Source[];
+    const f = (value: string | null, status: "verified" | "needs_confirmation" = "verified") => ({ value, status, source_id: "s1" });
+    const run = (value: string | null) =>
+      validate({ needs_summary: "", gaps: [], disclaimer: "", recommendations: [{ ...rec("A", "Cary"), cost: f(value) }] } as SearchResult, sources, []).result.recommendations[0].cost;
+    for (const v of ["Not listed", "", "See price table", "see the price table below", "Check the website", null]) {
+      const c = run(v);
+      assert.equal(c.value, null, String(v));
+      assert.equal(c.status, "needs_confirmation", String(v));
+      assert.equal(c.source_id, null, String(v));
+    }
+    const mixed = run("Not listed; town leagues are the cheapest option, per the town page for all leagues this year");
+    assert.ok(mixed.value && mixed.value.includes("cheapest"));
+    assert.equal(mixed.status, "needs_confirmation");
+    assert.equal(run("$60 resident / $85 non-resident").status, "verified");
+  });
+
   // ---- integration (test mode: basic Tavily searches, cached) ----
   const desc = "We just moved here. Our kids are 7 and 12. The 7-year-old wants soccer, the 12-year-old likes robotics. Low cost, weekends.";
 

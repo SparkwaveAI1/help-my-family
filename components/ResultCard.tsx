@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { CATEGORY_META } from "@/lib/categories";
+import { isAbsentValue } from "@/lib/facts";
 import type { Fact, Recommendation } from "@/lib/schema";
 
 export type SourceRef = { id: string; url: string; title: string };
@@ -27,8 +28,9 @@ function FactRow({
   town?: string | null;
   aid?: Fact;
 }) {
-  const hasAid = !!aid && aid.value !== null && aid.value !== "";
-  const missing = fact.value === null || fact.value === "";
+  const hasAid = !!aid && !isAbsentValue(aid.value);
+  // No real value (null, empty, "Not listed", "see price table"): shown as "Not listed", no tag.
+  const missing = isAbsentValue(fact.value);
   const isUrl = !missing && /^https?:\/\//i.test(fact.value!);
   return (
     <div className="min-w-0">
@@ -54,11 +56,6 @@ function FactRow({
         {town && (
           <span className="ml-1 rounded-full bg-line-soft px-2 py-0.5 text-xs font-semibold text-ink-soft">
             {town}
-          </span>
-        )}
-        {hasAid && (
-          <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-            {aid!.value} <Badge status={aid!.status} />
           </span>
         )}
       </dd>
@@ -101,6 +98,7 @@ export default function ResultCard({
 
       <dl className="mt-4 grid gap-4 sm:grid-cols-2">
         <FactRow label="Cost" fact={rec.cost} aid={rec.financial_aid} />
+        {!isAbsentValue(rec.financial_aid.value) && <FactRow label="Financial help" fact={rec.financial_aid} />}
         <FactRow label="Ages" fact={rec.ages} />
         <FactRow label="Dates and deadlines" fact={rec.dates_deadlines} />
         <FactRow label="Eligibility" fact={rec.eligibility} />

@@ -1,4 +1,5 @@
 import { normalizeTown } from "@/lib/areas";
+import { isAbsentValue, saysNotAvailable } from "@/lib/facts";
 import type { Fact, Recommendation, SearchResult, Source } from "@/lib/schema";
 
 export type ValidationReport = {
@@ -13,21 +14,14 @@ function isAreaWide(town: string): boolean {
   return AREA_WIDE.test(normalizeTown(town));
 }
 
-// A value that says the thing is missing is an absence, not a verified fact.
-// Matches "not listed", "not yet published", "not available", "no price listed", "TBD", "unknown"...
-const ABSENCE =
-  /\b(not|isn'?t|aren'?t|wasn'?t|weren'?t|never)\b[^.;]{0,25}\b(listed|published|available|provided|stated|specified|posted|announced|offered|given|shown|found|mentioned|confirmed|known|set|clear)\b|\b(no|without)\b[^.;]{0,25}\b(info|information|details?|price|prices|pricing|cost|costs|fees?|dates?|schedule|times?|contact|listing)\b[^.;]{0,20}\b(listed|published|available|provided|found|given|shown)\b|\b(tbd|tba|to be (determined|announced)|unknown|unavailable|n\/a|coming soon|not applicable)\b/i;
-
-export function saysNotAvailable(value: string | null): boolean {
-  return value !== null && ABSENCE.test(value);
-}
-
+// Each field carries at most ONE tag. A field with no real value ("Not listed", empty, "see price
+// table"...) is stored as value null, which the card shows as "Not listed" with no tag at all.
 function cleanFact(f: Fact, valid: Set<string>): Fact {
+  if (isAbsentValue(f.value)) return { value: null, source_id: null, status: "needs_confirmation" };
   const idOk = f.source_id !== null && valid.has(f.source_id);
   const source_id = idOk ? f.source_id : null;
-  // "verified" needs a real source and a real value (not "not listed", "not yet published"...).
-  const verified =
-    f.status === "verified" && source_id !== null && f.value !== null && !saysNotAvailable(f.value);
+  // "verified" needs a real source and a value that is not an absence.
+  const verified = f.status === "verified" && source_id !== null && !saysNotAvailable(f.value);
   return { value: f.value, source_id, status: verified ? "verified" : "needs_confirmation" };
 }
 

@@ -39,6 +39,8 @@ export default function HomeClient() {
   // "Find more like this": the first results are kept so "Back to first results" can restore them.
   const [original, setOriginal] = useState<ApiOk | null>(null);
   const [similarTo, setSimilarTo] = useState<string | null>(null);
+  const [lastDone, setLastDone] = useState<ApiOk | null>(null); // what is on screen, kept during a similar search
+  const [similarLoading, setSimilarLoading] = useState(false);
   const lastInput = useRef<{ location: string; description: string; nearby: boolean } | null>(null);
   const lastOpts = useRef<{ similarTo?: string } | undefined>(undefined);
 
@@ -52,6 +54,11 @@ export default function HomeClient() {
     if (state.kind === "done" || state.kind === "error") {
       resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+    // A similar search keeps the first results on screen; bring the loading panel into view.
+    if (state.kind === "loading" && similarLoading) {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.kind]);
 
   function pickTile(starter: string) {
@@ -68,6 +75,8 @@ export default function HomeClient() {
 
   function backToFirst() {
     if (!original) return;
+    setSimilarLoading(false);
+    setLastDone(original);
     setState({ kind: "done", data: original });
     setOriginal(null);
     setSimilarTo(null);
@@ -101,9 +110,10 @@ export default function HomeClient() {
       return;
     }
 
+    setSimilarLoading(!!similar);
     if (similar) {
+      // similarTo is set when the new results arrive, so the first list keeps its own heading.
       setOriginal(original ?? (state.kind === "done" ? state.data : null));
-      setSimilarTo(similar);
     } else {
       lastInput.current = input;
       setOriginal(null);
@@ -126,6 +136,8 @@ export default function HomeClient() {
       if (!res.ok || !res.body || !res.headers.get("content-type")?.includes("ndjson")) {
         const body = await res.json().catch(() => null);
         if (res.ok && body?.result) {
+          if (similar) setSimilarTo(similar);
+          setLastDone(body as ApiOk);
           setState({ kind: "done", data: body as ApiOk });
         } else {
           fail(
@@ -153,6 +165,8 @@ export default function HomeClient() {
           setSteps((prev) => [...prev, ev.text!]);
         } else if (ev.type === "result" && ev.data) {
           finished = true;
+          if (similar) setSimilarTo(similar);
+          setLastDone(ev.data);
           setState({ kind: "done", data: ev.data });
         } else if (ev.type === "error") {
           finished = true;
@@ -180,8 +194,12 @@ export default function HomeClient() {
     }
   }
 
+  // Results on screen: the new ones, or the first ones while a similar search loads.
+  const shown: ApiOk | null =
+    state.kind === "done" ? state.data : state.kind === "loading" && similarLoading ? lastDone : null;
+
   const sourceMap = new Map<string, SourceRef>(
-    state.kind === "done" ? state.data.sources.map((s) => [s.id, s]) : [],
+    shown ? shown.sources.map((s) => [s.id, s]) : [],
   );
 
   return (
@@ -295,7 +313,7 @@ export default function HomeClient() {
             >
               Try again
             </button>
-            {similarTo && original && (
+            {original && (
               <button
                 type="button"
                 onClick={backToFirst}
@@ -307,7 +325,7 @@ export default function HomeClient() {
           </div>
         )}
 
-        {state.kind === "done" && (
+        {shown && (
           <section className="mt-8">
             {similarTo && original && (
               <button
@@ -322,36 +340,36 @@ export default function HomeClient() {
               {similarTo ? "More like this, cheaper first" : "What we found"}
             </h2>
             {similarTo && <p className="mt-1 text-sm text-ink-soft">Similar to: {similarTo}</p>}
-            <p className="mt-2 text-sm text-ink-soft">{state.data.result.needs_summary}</p>
+            <p className="mt-2 text-sm text-ink-soft">{shown.result.needs_summary}</p>
             <p className="mt-1 text-xs text-ink-muted">
-              {state.data.searchedAround
-                ? `We searched around ${state.data.searchedAround}.`
-                : `Searched: ${state.data.towns.join(", ")}.`}
+              {shown.searchedAround
+                ? `We searched around ${shown.searchedAround}.`
+                : `Searched: ${shown.towns.join(", ")}.`}
             </p>
 
             <div className="mt-5 space-y-5">
-              {state.data.result.recommendations.map((r) => (
+              {shown.result.recommendations.map((r) => (
                 <ResultCard key={r.name} rec={r} sources={sourceMap} onFindSimilar={() => search({ similarTo: r.name })} />
               ))}
             </div>
 
-            {state.data.result.gaps.length > 0 && (
+            {shown.result.gaps.length > 0 && (
               <div className="mt-6 rounded-2xl bg-accent-cream p-5 ring-1 ring-line">
                 <h3 className="font-display text-base font-extrabold">What we couldn&apos;t find</h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
-                  {state.data.result.gaps.map((g) => (
+                  {shown.result.gaps.map((g) => (
                     <li key={g}>{g}</li>
                   ))}
                 </ul>
               </div>
             )}
 
-            <p className="mt-5 text-xs text-ink-muted">{state.data.result.disclaimer}</p>
+            <p className="mt-5 text-xs text-ink-muted">{shown.result.disclaimer}</p>
 
             <details className="mt-3 text-xs text-ink-muted">
               <summary className="cursor-pointer font-semibold">How we searched</summary>
               <ul className="mt-2 list-disc space-y-1 pl-5">
-                {state.data.queries.map((q) => (
+                {shown.queries.map((q) => (
                   <li key={q}>{q}</li>
                 ))}
               </ul>
