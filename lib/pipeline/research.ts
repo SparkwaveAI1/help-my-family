@@ -66,7 +66,13 @@ export async function research(
   areaText: string[] = [],
 ): Promise<ResearchResult> {
   const full = mode === "full";
-  const client = tavily({ apiKey: process.env.TAVILY_API_KEY });
+  let client: ReturnType<typeof tavily>;
+  try {
+    client = tavily({ apiKey: process.env.TAVILY_API_KEY });
+  } catch {
+    // Missing key: same friendly error as an unreachable search service.
+    throw new PipelineError("SEARCH_UNAVAILABLE");
+  }
   const domains = officialDomainsFor(location, profile.town, profile.county, areaText);
 
   const queries = full ? profile.queries.slice(0, 6) : pickTestQueries(profile.queries, profile.specific_activities);
