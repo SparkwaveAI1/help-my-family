@@ -58,6 +58,7 @@ export const NeedsProfile = z.object({
 });
 
 export type Fact = z.infer<typeof Fact>;
+export type Category = z.infer<typeof Category>;
 export type Recommendation = z.infer<typeof Recommendation>;
 export type SearchResult = z.infer<typeof SearchResult>;
 export type NeedsProfile = z.infer<typeof NeedsProfile>;
